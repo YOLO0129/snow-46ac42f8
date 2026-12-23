@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="theme-color" content="#0b1a34">
+<title>一份冬日礼物</title>
+<style>
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 50% 90%,#273853 0,#0b1a34 62%,#050e20);margin:0;color:#fff3da;display:grid;place-items:center;min-height:100vh;min-height:100svh;text-align:center}
+main{width:min(370px,87vw);padding:36px 10px}
+svg{width:78px;stroke:#eed39a;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+h1{font:400 24px/1.5 "Songti SC",serif;letter-spacing:.14em;margin:16px 0 8px}
+p,button{font:16px/1.75 system-ui,sans-serif;color:#e4d8c4;margin:0}
+p{min-height:3.5em}
+button{border:1px solid #efd39199;border-radius:24px;padding:7px 26px;background:transparent;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){main.busy svg{animation:pulse 1.6s ease-in-out infinite alternate}@keyframes pulse{to{transform:translateY(-6px);opacity:.55}}}
+</style>
+</head>
+<body>
+<main class="busy">
+<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M10 30h60v12H10zM15 42v27h50V42M36 30v39m8-39v39M40 30C26 28 15 25 18 16S33 9 40 30C47 9 59 7 62 16S54 29 40 30ZM7 16v8m-4-4h8m58 36h8m-4-4v8M48 2v6m-3-3h6"/></svg>
+<h1>一份冬日礼物</h1>
+<p role="status" id="msg">正在打开贺卡…</p>
+<button id="retry" hidden>重新打开</button>
+<noscript>请在浏览器中允许 JavaScript 后打开。</noscript>
+</main>
+<script>
+(function(){
+  'use strict';
+  const msg = document.getElementById('msg');
+  const retry = document.getElementById('retry');
+  retry.onclick = () => location.reload();
+  function stop(text, again) {
+    document.querySelector('main').classList.remove('busy');
+    msg.textContent = text;
+    retry.hidden = !again;
+  }
+  async function openCard() {
+    const match = /^#([a-f0-9]{32})(?:$|[?&#])/i.exec(location.hash);
+    if (!match) return stop('请打开朋友发来的完整链接，记得保留 # 后面的部分。',false);
+    if (!window.crypto || !window.crypto.subtle) return stop('请复制完整链接，在手机自带的浏览器中打开。',false);
+    let bytes;
+    try {
+      const response = await fetch('./gift.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+      if (!response.ok) throw Error();
+      bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length !== 6568576) throw Error();
+    } catch(e) {
+      return stop('贺卡没有加载完整，请检查网络后重试。',true);
+    }
+    let html;
+    try {
+      const raw = new Uint8Array(match[1].match(/../g).map(pair=>parseInt(pair,16)));
+      const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+      const buffer = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+      html = new TextDecoder().decode(buffer);
+    } catch(e) {
+      return stop('没能打开贺卡，请重新复制朋友发来的完整链接。',true);
+    }
+    document.open();
+    document.write(html);
+    document.close();
+  }
+  window.addEventListener('hashchange',()=>location.reload());
+  openCard();
+})();
+</script>
+</body>
+</html>
