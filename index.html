@@ -44,10 +44,10 @@ button{border:1px solid #efd39199;border-radius:24px;padding:7px 26px;background
     if (!window.crypto || !window.crypto.subtle) return stop('请复制完整链接，在手机自带的浏览器中打开。',false);
     let bytes;
     try {
-      const response = await fetch('./gift.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+      const response = await fetch('./gift-0bd8740192d9f28c.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
       if (!response.ok) throw Error();
       bytes = new Uint8Array(await response.arrayBuffer());
-      if (bytes.length !== 6568576) throw Error();
+      if (bytes.length !== 28770759) throw Error();
     } catch(e) {
       return stop('贺卡没有加载完整，请检查网络后重试。',true);
     }
